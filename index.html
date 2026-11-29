@@ -20,16 +20,16 @@
   --bg:#f3f5f4; --surface:#ffffff; --fg:#17201d; --muted:#5d6b66; --line:#dde3e0;
   --accent:#1f5f52; --accent-fg:#ffffff;
   --baemin:#1a9e8f; --coupang:#e0782a; --etc:#7a72c9; --danger:#c43c3c; --income:#d63a3a; --expense:#2a62c9; --on-color:#ffffff;
-  --holiday:#d0353a; --sat:#2f6fd0; --tint:#e7f1ee;
+  --holiday:#d0353a; --sat:#2f6fd0; --tint:#e7f1ee; --warn:#c77a12;
   --font-body:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --font-num:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#111715; --surface:#1a2220; --fg:#e7eeeb; --muted:#93a39d; --line:#2b3633;
-  --accent:#5fc2ad; --accent-fg:#0d1513; --baemin:#3cc2b2; --coupang:#f39a55; --etc:#a49cf0; --danger:#f07a7a; --income:#ff8282; --expense:#7eaaf7; --on-color:#0f1418; --holiday:#ff7d7d; --sat:#82b2ff; --tint:#1f2d29; color-scheme:dark}}
+  --accent:#5fc2ad; --accent-fg:#0d1513; --baemin:#3cc2b2; --coupang:#f39a55; --etc:#a49cf0; --danger:#f07a7a; --income:#ff8282; --expense:#7eaaf7; --on-color:#0f1418; --holiday:#ff7d7d; --sat:#82b2ff; --tint:#1f2d29; --warn:#f0b04f; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#111715; --surface:#1a2220; --fg:#e7eeeb; --muted:#93a39d; --line:#2b3633;
-  --accent:#5fc2ad; --accent-fg:#0d1513; --baemin:#3cc2b2; --coupang:#f39a55; --etc:#a49cf0; --danger:#f07a7a; --income:#ff8282; --expense:#7eaaf7; --on-color:#0f1418; --holiday:#ff7d7d; --sat:#82b2ff; --tint:#1f2d29; color-scheme:dark}
+  --accent:#5fc2ad; --accent-fg:#0d1513; --baemin:#3cc2b2; --coupang:#f39a55; --etc:#a49cf0; --danger:#f07a7a; --income:#ff8282; --expense:#7eaaf7; --on-color:#0f1418; --holiday:#ff7d7d; --sat:#82b2ff; --tint:#1f2d29; --warn:#f0b04f; color-scheme:dark}
 *{box-sizing:border-box}
 html{color-scheme:light;-webkit-text-size-adjust:100%}
 :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -89,6 +89,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .netline b{font-family:var(--font-num);font-weight:600;color:var(--fg)}
 .netline b.neg{color:var(--expense)}
 #pasteGo{align-items:center;text-align:center}
+.backup{display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1.5px solid var(--warn);border-radius:14px;padding:14px}
+.backup .bt{font-size:14px;font-weight:600;color:var(--fg);margin:0}
+.backup .bs{font-size:13px;color:var(--muted);margin:2px 0 0}
+.backup .row2{display:flex;gap:8px}
+.backup .row2 .btn{flex:1;padding:10px;align-items:center;font-size:14px}
+.btn.warn{background:var(--warn);border-color:var(--warn);color:var(--on-color)}
 .cheer{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--tint);border:0;border-radius:14px;padding:12px 14px;font-size:14px;font-weight:500;line-height:1.45;color:var(--fg)}
 .cheer .ic{flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-size:14px;font-weight:700}
 .cheer .txt{min-width:0;text-wrap:pretty}
@@ -164,6 +170,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 <div class="wrap">
   <button type="button" class="cheer" id="cheer" aria-label="응원 문구, 누르면 다른 문구"><span class="ic" aria-hidden="true">✓</span><span class="txt" id="cheerTxt">오늘도 안전하게, 그게 제일 큰 수익이에요.</span></button>
+  <section class="backup" id="backupBox" hidden aria-live="polite">
+    <div>
+      <p class="bt" id="backupTitle">백업할 때가 됐어요</p>
+      <p class="bs" id="backupSub">기록은 이 폰 안에만 있어요. 백업 파일을 저장해 두면 폰을 바꾸거나 데이터가 지워져도 되살릴 수 있어요.</p>
+    </div>
+    <div class="row2">
+      <button type="button" class="btn warn" id="backupNow">지금 백업</button>
+      <button type="button" class="btn" id="backupLater">3일 뒤 다시 알림</button>
+    </div>
+  </section>
   <header class="monthbar">
     <button class="navbtn" id="prev" aria-label="이전 달">‹</button>
     <div style="text-align:center">
@@ -323,6 +339,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     renderCal(all);
     renderExpCats(exps, expTotal);
     renderList(all);
+    renderBackupReminder();
   }
 
   // Calendar cells are narrow: 100,000+ shows as 10.5만, 1,000,000+ as 101만.
@@ -508,6 +525,23 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   }
 
   // ---------- CSV ----------
+  // ---------- backup reminder ----------
+  const DAY=86400000;
+  const getMeta=k=>{ try{ return +localStorage.getItem(k)||0; }catch(e){ return 0; } };
+  function setMeta(k,v){ try{ localStorage.setItem(k,String(v)); }catch(e){} }
+  // Show when there are records and the last full backup is 30+ days old (or never), unless snoozed.
+  function renderBackupReminder(){
+    const box=$("backupBox"); if(!box) return;
+    const last=getMeta("ledger-last-backup"), snooze=getMeta("ledger-backup-snooze"), now=Date.now();
+    const due = entries.length>0 && (!last || now-last>=30*DAY) && now>=snooze;
+    box.hidden=!due;
+    if(!due) return;
+    const days = last ? Math.floor((now-last)/DAY) : 0;
+    $("backupTitle").textContent = last ? "마지막 백업 후 "+days+"일이 지났어요" : "아직 백업 파일이 없어요";
+  }
+  $("backupNow").onclick=()=>saveCsv(true);
+  $("backupLater").onclick=()=>{ setMeta("ledger-backup-snooze", Date.now()+3*DAY); renderBackupReminder(); toast("3일 뒤에 다시 알려 드릴게요"); };
+
   async function saveCsv(all){
     const list=(all?entries:entries.filter(e=>String(e.date).startsWith(monthKey()))).slice().sort((a,b)=>a.date<b.date?-1:1);
     if(!list.length) return toast("저장할 내역이 없어요");
@@ -522,6 +556,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     document.body.append(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),5000);
     toast("다운로드 폴더에 저장했어요");
+    if(all){ setMeta("ledger-last-backup", Date.now()); renderBackupReminder(); }
   }
   // Restore from a CSV made by this app (or the earlier Claude version): 날짜,구분,플랫폼/항목,금액,메모
   function parseCsv(text){
