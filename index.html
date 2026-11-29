@@ -126,6 +126,20 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .daydetail .adds .btn{padding:10px;align-items:center;font-size:14px}
 .calnote{font-size:11px;color:var(--muted);margin:8px 0 0}
 .catrows{display:flex;flex-direction:column;gap:8px}
+.weeks{display:flex;flex-direction:column}
+.week{display:grid;grid-template-columns:6.6em minmax(0,1fr) 7.2em;align-items:center;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.week:first-child{border-top:0;padding-top:2px}
+.week .wl{display:flex;flex-direction:column;min-width:0}
+.week .wl b{font-size:14px;font-weight:600}
+.week .wl span{font-size:12px;color:var(--muted)}
+.week .wbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;min-width:0}
+.week .wbar span{display:block;height:100%;background:var(--income);border-radius:4px}
+.week .wr{text-align:right}
+.week .wr b{font-size:15px;font-weight:600}
+.week .wx{grid-column:2/-1;text-align:right;font-size:12px;color:var(--muted);white-space:nowrap}
+.week.now .wl b::after{content:"이번 주";margin-left:4px;font-size:11px;font-weight:600;color:var(--on-color);background:var(--income);padding:1px 6px;border-radius:999px;vertical-align:1px}
+.week.empty .wr b{color:var(--muted);font-weight:500}
+.weeknote{font-size:11px;color:var(--muted);margin:8px 0 0}
 .catrow{display:grid;grid-template-columns:5.5em 1fr auto;align-items:center;gap:10px;font-size:14px}
 .catrow .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
 .catrow .bar span{display:block;height:100%;background:var(--expense)}
@@ -228,6 +242,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <div class="daydetail" id="dayDetail" hidden></div>
     </div>
     <div id="chart" hidden></div>
+  </section>
+
+  <section class="panel" id="weekPanel">
+    <h2>주차별 합계</h2>
+    <div class="weeks" id="weeks"></div>
+    <p class="weeknote">큰 숫자는 그 주 수익이에요. 달력 줄과 같은 일요일~토요일 기준이고, 막대는 이번 달에서 가장 많이 번 주와 비교한 길이예요.</p>
   </section>
 
   <section class="panel" id="expPanel" hidden>
@@ -337,6 +357,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     $("sPer").textContent=days?won(net/days):"—";
     renderChart(list);
     renderCal(all);
+    renderWeeks(all);
     renderExpCats(exps, expTotal);
     renderList(all);
     renderBackupReminder();
@@ -397,6 +418,39 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     const ae=document.createElement("button"); ae.type="button"; ae.className="btn exp"; ae.textContent="+ 이날 지출";
     ae.onclick=()=>openForm(null,"expense",date);
     adds.append(ai,ae); box.append(adds);
+  }
+
+  // Weekly totals follow the calendar rows (Sun–Sat), clipped to this month.
+  function renderWeeks(all){
+    const box=$("weeks"); box.textContent="";
+    const first=new Date(cur.y,cur.m-1,1).getDay(), dim=new Date(cur.y,cur.m,0).getDate();
+    const weeks=[];
+    for(let start=1-first; start<=dim; start+=7){
+      const s=Math.max(1,start), e=Math.min(dim,start+6);
+      weeks.push({s,e,inc:0,exp:0});
+    }
+    all.forEach(x=>{
+      const d=parseInt(String(x.date).slice(8,10),10);
+      const w=weeks.find(w=>d>=w.s&&d<=w.e); if(!w) return;
+      if(isExp(x)) w.exp+=(+x.amount||0); else w.inc+=(+x.amount||0);
+    });
+    const max=Math.max(1,...weeks.map(w=>w.inc));
+    const isThisMonth=today.getFullYear()===cur.y&&today.getMonth()+1===cur.m, td=today.getDate();
+    weeks.forEach((w,i)=>{
+      const row=document.createElement("div");
+      row.className="week"+(isThisMonth&&td>=w.s&&td<=w.e?" now":"")+(!w.inc&&!w.exp?" empty":"");
+      const l=document.createElement("div"); l.className="wl";
+      const lb=document.createElement("b"); lb.textContent=(i+1)+"주차";
+      const ls=document.createElement("span"); ls.className="num"; ls.textContent=cur.m+"/"+w.s+(w.e!==w.s?"~"+cur.m+"/"+w.e:"");
+      l.append(lb,ls);
+      const bar=document.createElement("div"); bar.className="wbar"; const bs=document.createElement("span"); bs.style.width=(w.inc/max*100)+"%"; bar.append(bs);
+      const r=document.createElement("div"); r.className="wr";
+      const rb=document.createElement("b"); rb.className="num"; rb.textContent=w.inc||w.exp?won(w.inc):"기록 없음";
+      r.append(rb);
+      row.append(l,bar,r);
+      if(w.exp){ const rs=document.createElement("div"); rs.className="wx num"; rs.textContent="지출 −"+w.exp.toLocaleString("ko-KR")+" · 순수익 "+(w.inc-w.exp).toLocaleString("ko-KR")+"원"; row.append(rs); }
+      box.append(row);
+    });
   }
 
   function renderExpCats(exps, expTotal){
