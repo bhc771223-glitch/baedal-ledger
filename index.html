@@ -325,7 +325,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     renderList(all);
   }
 
-  const short = n => n>=1000000 ? Math.round(n/10000)+"만" : n.toLocaleString("ko-KR");
+  // Calendar cells are narrow: 100,000+ shows as 10.5만, 1,000,000+ as 101만.
+  const short = n => n>=1000000 ? Math.round(n/10000)+"만" : n>=100000 ? (Math.floor(n/1000)/10).toFixed(1).replace(/\.0$/,"")+"만" : n.toLocaleString("ko-KR");
   function setView(v){
     view=v; try{ localStorage.setItem("ledger-view",v); }catch(e){}
     $("viewTabs").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.v===v));
