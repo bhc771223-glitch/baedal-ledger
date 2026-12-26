@@ -1,0 +1,10 @@
+[server]
+# 내 PC에서만 접속 가능하게 제한
+address = "localhost"
+maxUploadSize = 300
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"

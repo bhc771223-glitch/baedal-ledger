@@ -1,0 +1,5 @@
+streamlit>=1.50
+pillow>=11.0
+edge-tts>=7.2
+# 아래는 'Claude 대본 자동 생성'을 쓸 때만 필요합니다. (기본 모드만 쓰면 지워도 됩니다)
+anthropic>=2.0
